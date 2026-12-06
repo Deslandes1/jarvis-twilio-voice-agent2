@@ -1,30 +1,310 @@
-<script src="https://sdk.twilio.com/js/voice/releases/2.12.0/twilio.min.js"></script>
-<script>
-    let device;
-    let activeCall;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>J.A.R.V.I.S. Twilio Voice AI</title>
+    <!-- Load Twilio Voice SDK -->
+    <script src="https://sdk.twilio.com/js/voice/releases/2.12.0/twilio.min.js"></script>
+    <style>
+        :root {
+            --primary: #00bcd4;
+            --primary-dark: #008ba3;
+            --bg-dark: #0a0a0a;
+            --bg-panel: #141414;
+            --text-main: #e0e0e0;
+            --text-muted: #888;
+            --border: #2a2a2a;
+            --success: #4caf50;
+            --danger: #dc2626;
+        }
 
-    async function startBrowserCall() {
-        // 1. Get Token from your Render Server
-        const response = await fetch('https://your-render-url.com/token', { method: 'POST' });
-        const data = await response.json();
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        body { 
+            background-color: var(--bg-dark); 
+            color: var(--text-main); 
+            height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            overflow: hidden; 
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(0, 188, 212, 0.05), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(0, 188, 212, 0.05), transparent 25%);
+        }
 
-        // 2. Initialize Twilio Device
-        device = new Twilio.Device(data.token, {
-            codecPreferences: ['opus', 'pcmu'],
-        });
+        header { 
+            background-color: rgba(20, 20, 20, 0.9); 
+            padding: 15px 30px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(10px);
+            z-index: 10;
+        }
+        
+        .logo-area h1 { color: var(--primary); font-size: 22px; letter-spacing: 2px; text-transform: uppercase; font-weight: 700; }
+        
+        .status-area { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; background-color: var(--danger); }
+        .dot.online { background-color: var(--success); box-shadow: 0 0 10px var(--success); }
 
-        // 3. Connect the call
-        device.connect({ To: 'judge' }); // 'To' is arbitrary for browser calls
+        main { 
+            display: flex; 
+            flex: 1; 
+            overflow: hidden; 
+            padding: 20px; 
+            gap: 20px; 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            width: 100%; 
+        }
 
-        device.on('connect', (call) => {
-            activeCall = call;
-            document.getElementById('status').innerText = "Connected! Speak now.";
-        });
+        /* --- LEFT PANEL: Robot & Call --- */
+        .call-panel {
+            flex: 1;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            position: relative;
+            overflow: hidden;
+        }
 
-        device.on('disconnect', () => {
-            document.getElementById('status').innerText = "Call ended.";
-        });
-    }
-</script>
-<button onclick="startBrowserCall()">🎤 Talk to J.A.R.V.I.S.</button>
-<div id="status">Ready</div>
+        .robot-svg {
+            width: 200px;
+            height: 350px;
+            filter: drop-shadow(0 0 20px rgba(0, 188, 212, 0.3));
+            animation: float 4s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .call-btn {
+            margin-top: 40px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #000;
+            border: none;
+            padding: 15px 40px;
+            font-size: 20px;
+            font-weight: 800;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(0, 188, 212, 0.4);
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 10;
+        }
+
+        .call-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(0, 188, 212, 0.8);
+        }
+
+        .call-btn:disabled {
+            background: #333;
+            color: #888;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* --- RIGHT PANEL: Info --- */
+        .info-panel { 
+            flex: 1; 
+            background: var(--bg-panel); 
+            border: 1px solid var(--border); 
+            border-radius: 12px; 
+            padding: 30px; 
+            display: flex; 
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+        }
+        
+        .info-panel h2 { font-size: 18px; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .info-card { background: rgba(0,0,0,0.3); border-left: 3px solid var(--primary); padding: 15px; border-radius: 4px; font-size: 14px; line-height: 1.6; color: #ccc;}
+        .info-card strong { color: #fff; display: block; margin-bottom: 5px; }
+
+        footer { text-align: center; padding: 15px; font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--border); background: #000; }
+        footer a { color: var(--primary); text-decoration: none; }
+
+        @media (max-width: 768px) {
+            main { flex-direction: column; padding: 10px; }
+            .robot-svg { width: 150px; height: 250px; }
+            .call-btn { padding: 12px 30px; font-size: 18px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-area">
+            <h1>J.A.R.V.I.S. Voice AI</h1>
+        </div>
+        <div class="status-area">
+            <div class="dot" id="status-dot"></div>
+            <span id="status-text">Ready</span>
+        </div>
+    </header>
+
+    <main>
+        <!-- Left Panel: The Call Action -->
+        <div class="call-panel">
+            <!-- Stylized Robot Graphic -->
+            <svg class="robot-svg" viewBox="0 0 240 400" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="goldBody" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#FFF7D1"/>
+                        <stop offset="35%" stop-color="#FFC72C"/>
+                        <stop offset="78%" stop-color="#D49506"/>
+                        <stop offset="100%" stop-color="#8F5E00"/>
+                    </linearGradient>
+                </defs>
+                <!-- Head -->
+                <rect x="80" y="40" width="80" height="70" rx="15" fill="url(#goldBody)" stroke="#4A2E00" stroke-width="3"/>
+                <rect x="95" y="60" width="50" height="15" rx="5" fill="#0E0B05"/>
+                <rect x="100" y="65" width="10" height="5" rx="2" fill="#00bcd4"/>
+                <rect x="130" y="65" width="10" height="5" rx="2" fill="#00bcd4"/>
+                <!-- Torso -->
+                <rect x="70" y="120" width="100" height="120" rx="15" fill="url(#goldBody)" stroke="#4A2E00" stroke-width="3"/>
+                <!-- Glowing G -->
+                <text x="120" y="190" font-family="Arial Black" font-size="40" fill="#00bcd4" text-anchor="middle" filter="drop-shadow(0 0 10px #00bcd4)">G</text>
+                <!-- Arms -->
+                <rect x="40" y="130" width="20" height="80" rx="10" fill="url(#goldBody)" stroke="#4A2E00" stroke-width="3"/>
+                <rect x="180" y="130" width="20" height="80" rx="10" fill="url(#goldBody)" stroke="#4A2E00" stroke-width="3"/>
+            </svg>
+
+            <button class="call-btn" id="callBtn" onclick="startBrowserCall()">
+                🎤 Talk to J.A.R.V.I.S.
+            </button>
+        </div>
+
+        <!-- Right Panel: Instructions & Info -->
+        <div class="info-panel">
+            <h2>How It Works</h2>
+            <div class="info-card">
+                <strong>Browser-Based Voice AI</strong>
+                No phone number required. Click the button to allow microphone access. Your browser will connect directly to our Twilio Voice AI agent.
+            </div>
+            <div class="info-card">
+                <strong>What to Ask</strong>
+                Try asking J.A.R.V.I.S. about the US Constitution, the First Amendment, or the Constitution of Haiti. You can even interrupt him to test the barge-in feature!
+            </div>
+            
+            <h2>About the Developer</h2>
+            <div class="info-card">
+                <strong>Gesner Deslandes</strong>
+                Software Developer
+                <br>Phone: (509)-47385663
+                <br>Email: deslandes78@gmail.com
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        Built for the <a href="https://twilio.com" target="_blank">Twilio Voice AI Hackathon</a> | 
+        <a href="https://deslandes1.github.io/Let-s-Play-with-Jarvis/" target="_blank">Website</a>
+    </footer>
+
+    <script>
+        // --- STATE VARIABLES ---
+        let device = null;
+        let activeCall = null;
+
+        // --- UPDATE THIS URL TO YOUR RENDER SERVER ---
+        // Example: const SERVER_URL = 'https://jarvis-voice.onrender.com';
+        const SERVER_URL = 'https://your-render-url.onrender.com'; 
+
+        async function startBrowserCall() {
+            const btn = document.getElementById('callBtn');
+            const statusText = document.getElementById('status-text');
+            const statusDot = document.getElementById('status-dot');
+
+            // Disable button while connecting
+            btn.disabled = true;
+            btn.textContent = 'Connecting...';
+            statusText.textContent = 'Requesting Token...';
+
+            try {
+                // 1. Fetch Token from your Render Server
+                const response = await fetch(`${SERVER_URL}/token`, { method: 'POST' });
+                if (!response.ok) throw new Error('Failed to get token from server.');
+                
+                const data = await response.json();
+
+                // 2. Initialize Twilio Device
+                device = new Twilio.Device(data.token, {
+                    codecPreferences: ['opus', 'pcmu'],
+                });
+
+                // 3. Handle Device Events
+                device.on('connect', (call) => {
+                    activeCall = call;
+                    statusText.textContent = 'Connected (Live)';
+                    statusDot.classList.add('online');
+                    btn.textContent = '🔴 End Call';
+                    btn.disabled = false;
+                    btn.style.background = 'var(--danger)';
+                    btn.style.boxShadow = '0 0 20px rgba(220, 38, 38, 0.4)';
+                    btn.onclick = endBrowserCall;
+                });
+
+                device.on('disconnect', () => {
+                    resetUI();
+                });
+
+                device.on('error', (error) => {
+                    console.error('Twilio Error:', error);
+                    alert('Call failed: ' + error.message);
+                    resetUI();
+                });
+
+                // 4. Connect the call
+                // The 'To' parameter is required but can be arbitrary for browser calls
+                await device.connect({ To: 'judge' });
+
+            } catch (err) {
+                console.error(err);
+                alert("Error connecting to Twilio. Please ensure the server is running and the URL is correct.");
+                resetUI();
+            }
+        }
+
+        function endBrowserCall() {
+            if (activeCall) {
+                activeCall.disconnect();
+            }
+            if (device) {
+                device.destroy();
+            }
+            resetUI();
+        }
+
+        function resetUI() {
+            const btn = document.getElementById('callBtn');
+            const statusText = document.getElementById('status-text');
+            const statusDot = document.getElementById('status-dot');
+
+            btn.textContent = '🎤 Talk to J.A.R.V.I.S.';
+            btn.disabled = false;
+            btn.style.background = '';
+            btn.style.boxShadow = '';
+            btn.onclick = startBrowserCall;
+
+            statusText.textContent = 'Ready';
+            statusDot.classList.remove('online');
+        }
+    </script>
+</body>
+</html>
