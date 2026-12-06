@@ -9,13 +9,13 @@ const app = express();
 expressWs(app);
 const { VoiceResponse, AccessToken } = twilio.twiml;
 
-// --- FIX: Point to Groq instead of OpenAI ---
+// Point to Groq instead of OpenAI
 const openai = new OpenAI({ 
     apiKey: process.env.OPENAI_API_KEY,
-    baseURL: "https://api.groq.com/openai/v1" // This tells the SDK to use Groq
+    baseURL: "https://api.groq.com/openai/v1"
 });
 
-// 1. Token Endpoint for Browser Client
+// 1. Token Endpoint for Browser Client (The Judge's Browser)
 app.post('/token', (req, res) => {
     try {
         const token = new AccessToken(
@@ -42,6 +42,9 @@ app.post('/twiml', (req, res) => {
     connect.conversationRelay({
         url: `wss://${process.env.DOMAIN}/ws`,
         welcomeGreeting: "Hello Judge. I am J.A.R.V.I.S. Ask me about the US or Haiti Constitution.",
+        voice: "Google.en-US-Chirp3-HD-Aoede",
+        transcriptionProvider: "Deepgram",
+        speechModel: "nova-3-general"
     });
     res.type('text/xml');
     res.send(response.toString());
@@ -70,7 +73,6 @@ app.ws('/ws', (ws, req) => {
 async function getJarvisResponse(userText) {
     try {
         const completion = await openai.chat.completions.create({
-            // Use a Groq-supported model
             model: "openai/gpt-oss-20b", 
             messages: [
                 { 
