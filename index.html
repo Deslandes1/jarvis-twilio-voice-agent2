@@ -222,9 +222,14 @@
         let device = null;
         let activeCall = null;
 
-        // --- UPDATE THIS URL TO YOUR RENDER SERVER ---
-        // Example: const SERVER_URL = 'https://jarvis-voice.onrender.com';
+        // =========================================================
+        // ⚠️ CHANGE THIS LINE TO YOUR RENDER SERVER URL ⚠️
+        // =========================================================
         const SERVER_URL = 'https://your-render-url.onrender.com'; 
+        
+        // Example: If your Render app is named 'jarvis-voice', use:
+        // const SERVER_URL = 'https://jarvis-voice.onrender.com';
+
 
         async function startBrowserCall() {
             const btn = document.getElementById('callBtn');
