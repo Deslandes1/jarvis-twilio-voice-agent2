@@ -1,0 +1,30 @@
+<script src="https://sdk.twilio.com/js/voice/releases/2.12.0/twilio.min.js"></script>
+<script>
+    let device;
+    let activeCall;
+
+    async function startBrowserCall() {
+        // 1. Get Token from your Render Server
+        const response = await fetch('https://your-render-url.com/token', { method: 'POST' });
+        const data = await response.json();
+
+        // 2. Initialize Twilio Device
+        device = new Twilio.Device(data.token, {
+            codecPreferences: ['opus', 'pcmu'],
+        });
+
+        // 3. Connect the call
+        device.connect({ To: 'judge' }); // 'To' is arbitrary for browser calls
+
+        device.on('connect', (call) => {
+            activeCall = call;
+            document.getElementById('status').innerText = "Connected! Speak now.";
+        });
+
+        device.on('disconnect', () => {
+            document.getElementById('status').innerText = "Call ended.";
+        });
+    }
+</script>
+<button onclick="startBrowserCall()">🎤 Talk to J.A.R.V.I.S.</button>
+<div id="status">Ready</div>
