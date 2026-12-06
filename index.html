@@ -223,13 +223,9 @@
         let activeCall = null;
 
         // =========================================================
-        // ⚠️ CHANGE THIS LINE TO YOUR RENDER SERVER URL ⚠️
+        // ✅ YOUR RENDER SERVER URL IS NOW SET
         // =========================================================
-        const SERVER_URL = 'https://your-render-url.onrender.com'; 
-        
-        // Example: If your Render app is named 'jarvis-voice', use:
-        // const SERVER_URL = 'https://jarvis-voice.onrender.com';
-
+        const SERVER_URL = 'https://jarvis-twilio-voice-agent2.onrender.com'; 
 
         async function startBrowserCall() {
             const btn = document.getElementById('callBtn');
@@ -239,7 +235,7 @@
             // Disable button while connecting
             btn.disabled = true;
             btn.textContent = 'Connecting...';
-            statusText.textContent = 'Requesting Token...';
+            statusText.textContent = 'Waking up Server... (May take 30s)';
 
             try {
                 // 1. Fetch Token from your Render Server
@@ -276,12 +272,11 @@
                 });
 
                 // 4. Connect the call
-                // The 'To' parameter is required but can be arbitrary for browser calls
                 await device.connect({ To: 'judge' });
 
             } catch (err) {
                 console.error(err);
-                alert("Error connecting to Twilio. Please ensure the server is running and the URL is correct.");
+                alert("Error connecting to Twilio. The server might still be waking up. Please wait 30 seconds and try again.");
                 resetUI();
             }
         }
