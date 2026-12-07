@@ -61,7 +61,6 @@
             width: 100%; 
         }
 
-        /* --- LEFT PANEL: Robot & Call --- */
         .call-panel {
             flex: 1;
             background: var(--bg-panel);
@@ -118,7 +117,6 @@
             box-shadow: none;
         }
 
-        /* --- RIGHT PANEL: Info --- */
         .info-panel { 
             flex: 1; 
             background: var(--bg-panel); 
@@ -159,9 +157,7 @@
     </header>
 
     <main>
-        <!-- Left Panel: The Call Action -->
         <div class="call-panel">
-            <!-- Stylized Robot Graphic -->
             <svg class="robot-svg" viewBox="0 0 240 400" xmlns="http://www.w3.org/2000/svg">
                 <defs>
                     <linearGradient id="goldBody" x1="0" y1="0" x2="1" y2="1">
@@ -171,16 +167,12 @@
                         <stop offset="100%" stop-color="#8F5E00"/>
                     </linearGradient>
                 </defs>
-                <!-- Head -->
                 <rect x="80" y="40" width="80" height="70" rx="15" fill="url(#goldBody)" stroke="#4A2E00" stroke-width="3"/>
                 <rect x="95" y="60" width="50" height="15" rx="5" fill="#0E0B05"/>
                 <rect x="100" y="65" width="10" height="5" rx="2" fill="#00bcd4"/>
                 <rect x="130" y="65" width="10" height="5" rx="2" fill="#00bcd4"/>
-                <!-- Torso -->
                 <rect x="70" y="120" width="100" height="120" rx="15" fill="url(#goldBody)" stroke="#4A2E00" stroke-width="3"/>
-                <!-- Glowing G -->
                 <text x="120" y="190" font-family="Arial Black" font-size="40" fill="#00bcd4" text-anchor="middle" filter="drop-shadow(0 0 10px #00bcd4)">G</text>
-                <!-- Arms -->
                 <rect x="40" y="130" width="20" height="80" rx="10" fill="url(#goldBody)" stroke="#4A2E00" stroke-width="3"/>
                 <rect x="180" y="130" width="20" height="80" rx="10" fill="url(#goldBody)" stroke="#4A2E00" stroke-width="3"/>
             </svg>
@@ -190,7 +182,6 @@
             </button>
         </div>
 
-        <!-- Right Panel: Instructions & Info -->
         <div class="info-panel">
             <h2>How It Works</h2>
             <div class="info-card">
@@ -218,7 +209,6 @@
     </footer>
 
     <script>
-        // --- STATE VARIABLES ---
         let device = null;
         let activeCall = null;
 
@@ -232,24 +222,20 @@
             const statusText = document.getElementById('status-text');
             const statusDot = document.getElementById('status-dot');
 
-            // Disable button while connecting
             btn.disabled = true;
             btn.textContent = 'Connecting...';
             statusText.textContent = 'Connecting to Server...';
 
             try {
-                // 1. Fetch Token from your Fly.io Server
                 const response = await fetch(`${SERVER_URL}/token`, { method: 'POST' });
                 if (!response.ok) throw new Error('Failed to get token from server.');
                 
                 const data = await response.json();
 
-                // 2. Initialize Twilio Device
                 device = new Twilio.Device(data.token, {
                     codecPreferences: ['opus', 'pcmu'],
                 });
 
-                // 3. Handle Device Events
                 device.on('connect', (call) => {
                     activeCall = call;
                     statusText.textContent = 'Connected (Live)';
@@ -271,23 +257,18 @@
                     resetUI();
                 });
 
-                // 4. Connect the call
                 await device.connect({ To: 'judge' });
 
             } catch (err) {
                 console.error(err);
-                alert("Error connecting to Twilio. Please ensure the server is running.");
+                alert("Error connecting to Twilio. Please ensure the server is running and the URL is correct.");
                 resetUI();
             }
         }
 
         function endBrowserCall() {
-            if (activeCall) {
-                activeCall.disconnect();
-            }
-            if (device) {
-                device.destroy();
-            }
+            if (activeCall) activeCall.disconnect();
+            if (device) device.destroy();
             resetUI();
         }
 
