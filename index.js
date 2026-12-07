@@ -15,7 +15,7 @@ const openai = new OpenAI({
     baseURL: "https://api.groq.com/openai/v1"
 });
 
-// 1. Token Endpoint for Browser Client (The Judge's Browser)
+// 1. Token Endpoint for Browser Client
 app.post('/token', (req, res) => {
     try {
         const token = new AccessToken(
