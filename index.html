@@ -223,9 +223,9 @@
         let activeCall = null;
 
         // =========================================================
-        // ✅ YOUR RENDER SERVER URL IS NOW SET
+        // ✅ YOUR FLY.IO SERVER URL IS NOW SET
         // =========================================================
-        const SERVER_URL = 'https://jarvis-twilio-voice-agent2.onrender.com'; 
+        const SERVER_URL = 'https://jarvis-twilio-voice-agent2.fly.dev'; 
 
         async function startBrowserCall() {
             const btn = document.getElementById('callBtn');
@@ -235,10 +235,10 @@
             // Disable button while connecting
             btn.disabled = true;
             btn.textContent = 'Connecting...';
-            statusText.textContent = 'Waking up Server... (May take 30s)';
+            statusText.textContent = 'Connecting to Server...';
 
             try {
-                // 1. Fetch Token from your Render Server
+                // 1. Fetch Token from your Fly.io Server
                 const response = await fetch(`${SERVER_URL}/token`, { method: 'POST' });
                 if (!response.ok) throw new Error('Failed to get token from server.');
                 
@@ -276,7 +276,7 @@
 
             } catch (err) {
                 console.error(err);
-                alert("Error connecting to Twilio. The server might still be waking up. Please wait 30 seconds and try again.");
+                alert("Error connecting to Twilio. Please ensure the server is running.");
                 resetUI();
             }
         }
